@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="uz">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SalaryPro - Admin Panel</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <!-- Styles -->
+    <link id="theme-style" rel="stylesheet" href="style.css">
+
+    <!-- Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="brand">
+                <i class="fa-solid fa-chart-pie brand-icon"></i>
+                <h2>SalaryPro</h2>
+            </div>
+            <nav class="nav-menu">
+                <a href="#" class="nav-item active" onclick="switchView('overview')" id="nav-overview">
+                    <i class="fa-solid fa-house"></i>
+                    <span data-i18n="menu_overview">Umumiy</span>
+                </a>
+                <a href="#" class="nav-item" onclick="switchView('employees')" id="nav-employees">
+                    <i class="fa-solid fa-users"></i>
+                    <span data-i18n="menu_employees">Xodimlar</span>
+                </a>
+                <a href="#" class="nav-item" onclick="switchView('comparison')" id="nav-comparison">
+                    <i class="fa-solid fa-scale-balanced"></i>
+                    <span data-i18n="menu_compare">Taqqoslash</span>
+                </a>
+                <a href="#" class="nav-item" onclick="switchView('ai')" id="nav-ai">
+                    <i class="fa-solid fa-robot"></i>
+                    <span data-i18n="menu_ai">AI Tahlil</span>
+                    <span class="badge-mini">New</span>
+                </a>
+                <a href="index.html" class="nav-item">
+                    <i class="fa-solid fa-arrow-left"></i>
+                    <span data-i18n="menu_logout">Bosh Pagega Otish</span>
+                </a>
+                <a href="#" class="nav-item" onclick="switchView('calculator')" id="nav-calculator">
+                    <i class="fa-solid fa-calculator"></i>
+                    <span data-i18n="menu_calc">Kalkulyator</span>
+                </a>
+            </nav>
+
+            <!-- User Control (Role Switcher for Demo) -->
+            <div class="role-switcher-box">
+                <label data-i18n="role_label">Sizning Rilingiz:</label>
+                <select id="role-select" onchange="changeRole(this.value)">
+                    <option value="ADMIN">Admin</option>
+                    <option value="HR">HR Manager</option>
+                    <option value="EMPLOYEE">Xodim (Employee)</option>
+                </select>
+            </div>
+
+            <div class="user-profile">
+                <div class="user-avatar">
+                    <i class="fa-solid fa-user"></i>
+                </div>
+                <div class="user-info">
+                    <h4 id="current-user-name">Admin User</h4>
+                    <p id="current-user-role">Administrator</p>
+                </div>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header class="topbar">
+                <div class="page-title">
+                    <h1 id="page-header">Dashboard</h1>
+                    <p data-i18n="welcome_text">Xush kelibsiz, bugungi statistika.</p>
+                </div>
+
+                <div class="top-controls">
+                    <!-- Month Selector -->
+                    <div class="control-group">
+                        <i class="fa-solid fa-calendar"></i>
+                        <select id="month-select" onchange="changeMonth(this.value)">
+                            <option value="January">Yanvar</option>
+                            <option value="February">Fevral</option>
+                            <option value="March">Mart</option>
+                        </select>
+                    </div>
+
+                    <!-- Language Switcher -->
+                    <div class="control-group">
+                        <i class="fa-solid fa-globe"></i>
+                        <select id="lang-select" onchange="changeLang(this.value)">
+                            <option value="uz">UZ</option>
+                            <option value="ru">RU</option>
+                            <option value="en">EN</option>
+                        </select>
+                    </div>
+
+                    <!-- Dark Mode Toggle -->
+                    <button class="btn-icon-circle" onclick="toggleTheme()">
+                        <i class="fa-solid fa-moon" id="theme-icon"></i>
+                    </button>
+
+                    <!-- Notifications -->
+                    <div class="notification-wrapper">
+                        <button class="btn-icon-circle" onclick="toggleNotifications()">
+                            <i class="fa-solid fa-bell"></i>
+                            <span class="badge-dot"></span>
+                        </button>
+                        <div class="notif-dropdown" id="notif-dropdown">
+                            <h4>Bildirishnomalar</h4>
+                            <ul id="notif-list">
+                                <!-- JS Populated -->
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- VIEW: OVERVIEW -->
+            <div id="view-overview" class="view-section">
+                <!-- Stats Overview -->
+                <section class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon icon-blue">
+                            <i class="fa-solid fa-users"></i>
+                        </div>
+                        <div class="stat-details">
+                            <span class="stat-label" data-i18n="stat_employees">Jami Xodimlar</span>
+                            <h3 id="total-employees">0</h3>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon icon-green">
+                            <i class="fa-solid fa-wallet"></i>
+                        </div>
+                        <div class="stat-details">
+                            <span class="stat-label" data-i18n="stat_payroll">Maosh Fondi</span>
+                            <h3 id="total-payroll">$0</h3>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon icon-purple">
+                            <i class="fa-solid fa-chart-line"></i>
+                        </div>
+                        <div class="stat-details">
+                            <span class="stat-label" data-i18n="stat_performance">Samaradorlik</span>
+                            <h3 id="avg-kpi">0%</h3>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Charts Section -->
+                <section class="charts-section">
+                    <div class="chart-container">
+                        <h3 data-i18n="chart_salary">Maoshlar Taqsimoti</h3>
+                        <canvas id="salaryChart"></canvas>
+                    </div>
+                    <div class="chart-container">
+                        <h3 data-i18n="chart_kpi">KPI Dinamikasi</h3>
+                        <canvas id="kpiChart"></canvas>
+                    </div>
+                </section>
+            </div>
+
+            <!-- VIEW: AI CHAT (Real Integration) -->
+            <div id="view-ai" class="view-section"
+                style="display:none; height: calc(100vh - 100px); display: flex; flex-direction: column;">
+                <div class="glass-effect ai-section"
+                    style="flex: 1; display: flex; flex-direction: column; overflow: hidden; padding: 0;">
+
+                    <!-- Chat Header -->
+                    <div class="ai-header" style="padding: 20px; border-bottom: 1px solid rgba(255,255,255,0.1);">
+                        <div class="ai-title">
+                            <i class="fa-solid fa-robot pulse"></i>
+                            <h3>AI Yordamchi</h3>
+                        </div>
+                        <span class="ai-badge" style="background: var(--success-color);">ONLINE</span>
+                    </div>
+
+                    <!-- Chat Messages Area -->
+                    <div id="chat-messages"
+                        style="flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 15px;">
+                        <!-- Welcome Message -->
+                        <div class="chat-message ai-message">
+                            <div class="message-content">
+                                Assalomu alaykum! Men sizning <b>AI Yordamchingizman</b>.<br>
+                                Xodimlar, maoshlar yoki statistika bo'yicha har qanday savolingiz bo'lsa bering.
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Chat Input Area -->
+                    <div class="chat-input-area"
+                        style="padding: 20px; border-top: 1px solid rgba(255,255,255,0.1); background: rgba(0,0,0,0.02);">
+                        <form onsubmit="handleAIChatOffline(event)" style="display: flex; gap: 10px;">
+                            <input type="text" id="ai-input" placeholder="Savolingizni yozing..." autocomplete="off"
+                                style="flex: 1; padding: 12px 20px; border-radius: 25px; border: 1px solid var(--border-color); background: var(--bg-card); color: var(--text-main);">
+                            <button type="submit" class="btn btn-primary btn-icon-circle"
+                                style="width: 50px; height: 50px; border-radius: 50%;">
+                                <i class="fa-solid fa-paper-plane"></i>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW: EMPLOYEES -->
+            <div id="view-employees" class="view-section" style="display:none;">
+                <!-- Action Buttons -->
+                <div class="table-actions">
+                    <button class="btn btn-secondary" onclick="exportExcel()">
+                        <i class="fa-solid fa-file-excel"></i> Excel
+                    </button>
+                    <div class="admin-only" style="display:inline-block;">
+                        <button class="btn btn-primary" onclick="openModal()">
+                            <i class="fa-solid fa-plus"></i> <span data-i18n="btn_add">Yangi Xodim</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Employees Table -->
+                <section class="table-section">
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th data-i18n="col_employee">Xodim</th>
+                                    <th data-i18n="col_position">Lavozim</th>
+                                    <th data-i18n="col_hours">Soat (Overtime)</th>
+                                    <th data-i18n="col_base">Asosiy</th>
+                                    <th data-i18n="col_kpi">KPI %</th>
+                                    <th data-i18n="col_bonus_fine">Bonus / Jarima</th>
+                                    <th data-i18n="col_final">Jami</th>
+                                    <th class="admin-only" data-i18n="col_actions">Amallar</th>
+                                </tr>
+                            </thead>
+                            <tbody id="employee-table-body">
+                                <!-- JS Populated -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+
+            <!-- VIEW: COMPARISON (New) -->
+            <div id="view-comparison" class="view-section" style="display:none;">
+                <h3 style="margin-bottom:20px;">Xodimlarni Taqqoslash</h3>
+                <div class="table-section">
+                    <div class="table-responsive">
+                        <table id="comparison-table">
+                            <thead>
+                                <tr>
+                                    <th>Rank</th>
+                                    <th>Xodim</th>
+                                    <th>KPI Reyting</th>
+                                    <th>Jami Ishlagan Topgan Puli</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="comparison-body">
+                                <!-- Populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW: Calculator (New) -->
+            <div id="view-calculator" class="view-section" style="display: none;">
+                <div class="glass-effect ai-section">
+                    <div class="ai-header">
+                        <div class="ai-title">
+                            <i class="fa-solid fa-calculator fa-lg"></i>
+                            <h3>Tezkor Ish Haqi Kalkulyatori</h3>
+                        </div>
+                    </div>
+                    <div class="form-row" style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                        <div class="form-group">
+                            <label>Asosiy Maosh ($)</label>
+                            <input type="number" id="calc-base" value="1000" oninput="calculateLiveSalary()">
+                        </div>
+                        <div class="form-group">
+                            <label>KPI (%)</label>
+                            <input type="number" id="calc-kpi" value="100" oninput="calculateLiveSalary()">
+                        </div>
+                        <div class="form-group">
+                            <label>Bonus ($)</label>
+                            <input type="number" id="calc-bonus" value="0" oninput="calculateLiveSalary()">
+                        </div>
+                        <div class="form-group">
+                            <label>Jarima ($)</label>
+                            <input type="number" id="calc-fine" value="0" oninput="calculateLiveSalary()">
+                        </div>
+                        <div class="form-group">
+                            <label>Ishlagan Soat</label>
+                            <input type="number" id="calc-hours" value="160" oninput="calculateLiveSalary()">
+                        </div>
+                        <div class="form-group">
+                            <label>Overtime (soat)</label>
+                            <input type="number" id="calc-overtime" value="0" oninput="calculateLiveSalary()">
+                        </div>
+                    </div>
+                    <div class="salary-preview"
+                        style="margin-top: 30px; background: rgba(99, 102, 241, 0.1); border-color: var(--primary-color);">
+                        <span style="color: var(--text-muted);">Hisoblangan Maosh:</span>
+                        <strong id="calc-result"
+                            style="font-size: 2.5rem; color: var(--primary-color);">$1,000.00</strong>
+                        <div class="formula-hint" id="calc-formula">Formula: 1000 + 0 + 0 - 0 = 1000</div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Modal (Add/Edit) -->
+    <div id="employeeModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitle">Xodim Ma'lumotlari</h3>
+                <span class="close-btn" onclick="closeModal()">&times;</span>
+            </div>
+            <form id="employeeForm" onsubmit="handleFormSubmit(event)">
+                <input type="hidden" id="editId">
+
+                <div class="form-group">
+                    <label>F.I.O</label>
+                    <input type="text" id="fullName" required>
+                </div>
+                <div class="form-group">
+                    <label>Lavozim</label>
+                    <select id="position">
+                        <option value="Senior Developer">Senior Developer</option>
+                        <option value="Middle Developer">Middle Developer</option>
+                        <option value="Junior Developer">Junior Developer</option>
+                        <option value="Manager">Manager</option>
+                        <option value="HR">HR Specialist</option>
+                    </select>
+                </div>
+
+                <div class="form-divider">Moliyaviy Ma'lumotlar (<span id="modalMonthDisplay">Yanvar</span>)</div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Asosiy Maosh ($)</label>
+                        <input type="number" id="baseSalary" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Ishlagan Soati</label>
+                        <input type="number" id="workHours" value="160">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>KPI (%)</label>
+                        <input type="number" id="kpi" value="100">
+                    </div>
+                    <div class="form-group">
+                        <label>Overtime (Soat)</label>
+                        <input type="number" id="overtime" value="0">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Bonus ($)</label>
+                        <input type="number" id="bonus" value="0">
+                    </div>
+                    <div class="form-group">
+                        <label>Jarima ($)</label>
+                        <input type="number" id="fine" value="0">
+                    </div>
+                </div>
+
+                <!-- Salary Preview Box -->
+                <div class="salary-preview">
+                    <span>Taxminiy Maosh:</span>
+                    <strong id="preview-total">$0</strong>
+                    <div class="formula-hint">Formula: Base + (Base * KPI%) + (Overtime * Rate) + Bonus - Fine</div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal()">Bekor qilish</button>
+                    <button type="submit" class="btn btn-primary">Saqlash</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="main.js"></script>
+</body>
+
+</html>
